@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>班级随机抽签系统</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #dbeafe, #fce7f3);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #333;
+    }
+
+    .container {
+      width: 900px;
+      background: white;
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.18);
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0;
+      font-size: 36px;
+      color: #1d4ed8;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin: 10px 0 25px;
+      color: #666;
+      font-size: 16px;
+    }
+
+    .class-name {
+      width: 100%;
+      padding: 12px;
+      font-size: 18px;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    textarea {
+      width: 100%;
+      height: 170px;
+      padding: 14px;
+      font-size: 17px;
+      border-radius: 14px;
+      border: 1px solid #ccc;
+      resize: none;
+      outline: none;
+    }
+
+    textarea:focus,
+    .class-name:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .controls {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 16px;
+    }
+
+    input[type="number"] {
+      width: 80px;
+      padding: 9px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 16px;
+      cursor: pointer;
+      color: white;
+      background: #2563eb;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1e40af;
+      transform: translateY(-1px);
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    .danger:hover {
+      background: #991b1b;
+    }
+
+    .gray {
+      background: #4b5563;
+    }
+
+    .gray:hover {
+      background: #1f2937;
+    }
+
+    .result-box {
+      margin-top: 28px;
+      background: linear-gradient(135deg, #eff6ff, #fdf2f8);
+      border-radius: 20px;
+      padding: 30px 20px;
+      text-align: center;
+      border: 2px dashed #93c5fd;
+    }
+
+    .result-title {
+      font-size: 18px;
+      color: #666;
+      margin-bottom: 14px;
+    }
+
+    .result {
+      min-height: 70px;
+      font-size: 48px;
+      font-weight: bold;
+      color: #db2777;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .rolling {
+      animation: pulse 0.2s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+      to {
+        transform: scale(1.08);
+        opacity: 1;
+      }
+    }
+
+    .info {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: #555;
+      font-size: 15px;
+    }
+
+    .card {
+      flex: 1;
+      min-width: 180px;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .history {
+      margin-top: 24px;
+      background: #f9fafb;
+      border-radius: 16px;
+      padding: 18px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .history h3 {
+      margin-top: 0;
+      color: #374151;
+    }
+
+    .history-list {
+      line-height: 1.9;
+      color: #333;
+      font-size: 15px;
+    }
+
+    .empty {
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1 id="title">班级随机抽签系统</h1>
+    <div class="subtitle">适用于课堂点名、随机提问、小组展示、活动抽签</div>
+
+    <input class="class-name" id="className" placeholder="请输入班级名称，例如：高一三班">
+
+    <textarea id="names" placeholder="请输入学生名单，每行一个名字，例如：
+张三
+李四
+王五
+赵六"></textarea>
+
+    <div class="controls">
+      <label>
+        <input type="checkbox" id="noRepeat" checked>
+        抽过的人不重复出现
+      </label>
+
+      <span>一次抽</span>
+      <input type="number" id="count" value="1" min="1">
+      <span>人</span>
+
+      <button onclick="startDraw()">开始抽签</button>
+      <button class="gray" onclick="copyResult()">复制结果</button>
+      <button class="danger" onclick="resetDraw()">清空记录</button>
+    </div>
+
+    <div class="result-box">
+      <div class="result-title">本次抽中</div>
+      <div class="result" id="result">等待抽签</div>
+    </div>
+
+    <div class="info">
+      <div class="card">名单人数：<span id="totalCount">0</span></div>
+      <div class="card">已抽人数：<span id="drawnCount">0</span></div>
+      <div class="card">剩余人数：<span id="leftCount">0</span></div>
+    </div>
+
+    <div class="history">
+      <h3>抽签记录</h3>
+      <div class="history-list" id="history">
+        <span class="empty">暂无记录</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let drawnNames = [];
+    let lastResult = [];
+
+    const namesInput = document.getElementById("names");
+    const classNameInput = document.getElementById("className");
+    const resultBox = document.getElementById("result");
+    const historyBox = document.getElementById("history");
+
+    const savedNames = localStorage.getItem("classNames");
+    const savedClassName = localStorage.getItem("className");
+
+    if (savedNames) {
+      namesInput.value = savedNames;
+    }
+
+    if (savedClassName) {
+      classNameInput.value = savedClassName;
+      updateTitle();
+    }
+
+    updateInfo();
+
+    namesInput.addEventListener("input", function () {
+      localStorage.setItem("classNames", namesInput.value);
+      updateInfo();
+    });
+
+    classNameInput.addEventListener("input", function () {
+      localStorage.setItem("className", classNameInput.value);
+      updateTitle();
+    });
+
+    function updateTitle() {
+      const className = classNameInput.value.trim();
+      const title = document.getElementById("title");
+
+      if (className) {
+        title.innerText = className + "随机抽签系统";
+      } else {
+        title.innerText = "班级随机抽签系统";
+      }
+    }
+
+    function getNameList() {
+      return namesInput.value
+        .split("\n")
+        .map(name => name.trim())
+        .filter(name => name !== "");
+    }
+
+    function updateInfo() {
+      const allNames = getNameList();
+      const leftNames = allNames.filter(name => !drawnNames.includes(name));
+
+      document.getElementById("totalCount").innerText = allNames.length;
+      document.getElementById("drawnCount").innerText = drawnNames.length;
+      document.getElementById("leftCount").innerText = leftNames.length;
+    }
+
+    function startDraw() {
+      const allNames = getNameList();
+      const noRepeat = document.getElementById("noRepeat").checked;
+      const count = Number(document.getElementById("count").value);
+
+      if (allNames.length === 0) {
+        alert("请先输入学生名单！");
+        return;
+      }
+
+      let availableNames = allNames;
+
+      if (noRepeat) {
+        availableNames = allNames.filter(name => !drawnNames.includes(name));
+      }
+
+      if (availableNames.length === 0) {
+        alert("所有人都已经抽过了，请清空记录后重新开始！");
+        return;
+      }
+
+      if (count < 1) {
+        alert("抽取人数不能小于1！");
+        return;
+      }
+
+      if (count > availableNames.length) {
+        alert("剩余可抽人数不足！");
+        return;
+      }
+
+      let rollingTimes = 0;
+      resultBox.classList.add("rolling");
+
+      const timer = setInterval(function () {
+        const randomIndex = Math.floor(Math.random() * availableNames.length);
+        resultBox.innerText = availableNames[randomIndex];
+        rollingTimes++;
+
+        if (rollingTimes >= 20) {
+          clearInterval(timer);
+          resultBox.classList.remove("rolling");
+          finishDraw(availableNames, count, noRepeat);
+        }
+      }, 80);
+    }
+
+    function finishDraw(availableNames, count, noRepeat) {
+      let selected = [];
+
+      for (let i = 0; i < count; i++) {
+        const randomIndex = Math.floor(Math.random() * availableNames.length);
+        const name = availableNames[randomIndex];
+
+        selected.push(name);
+        availableNames.splice(randomIndex, 1);
+
+        if (noRepeat) {
+          drawnNames.push(name);
+        }
+      }
+
+      lastResult = selected;
+      resultBox.innerText = selected.join("、");
+      addHistory(selected);
+      updateInfo();
+    }
+
+    function addHistory(selected) {
+      if (historyBox.innerText.includes("暂无记录")) {
+        historyBox.innerHTML = "";
+      }
+
+      const time = new Date().toLocaleTimeString();
+      const item = document.createElement("div");
+      item.innerText = time + " 抽中：" + selected.join("、");
+      historyBox.prepend(item);
+    }
+
+    function copyResult() {
+      if (lastResult.length === 0) {
+        alert("还没有抽签结果可以复制！");
+        return;
+      }
+
+      const text = "本次抽中：" + lastResult.join("、");
+
+      navigator.clipboard.writeText(text).then(function () {
+        alert("抽签结果已复制！");
+      }).catch(function () {
+        alert(text);
+      });
+    }
+
+    function resetDraw() {
+      const confirmReset = confirm("确定要清空抽签记录并重新开始吗？");
+
+      if (!confirmReset) {
+        return;
+      }
+
+      drawnNames = [];
+      lastResult = [];
+      resultBox.innerText = "等待抽签";
+      historyBox.innerHTML = '<span class="empty">暂无记录</span>';
+      updateInfo();
+    }
+  </script>
+
+</body>
+</html>
